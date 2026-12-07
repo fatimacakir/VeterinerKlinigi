@@ -8,7 +8,7 @@
 
 \* \*\*Ders Grubu:\*\* 1. Öğretim B Grubu
 
-\* \*\*GitHub Bağlantısı:\*\* https://github.com/fatimacakir/VeterinerKlinigi.git 
+\* \*\*GitHub Bağlantısı:\*\* https://github.com/fatimacakir/VeterinerKlinigi.git
 
 
 
