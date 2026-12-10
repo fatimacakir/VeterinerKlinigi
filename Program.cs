@@ -21,7 +21,19 @@ builder.Services.AddIdentity<Kullanici, IdentityRole>(options =>
 .AddEntityFrameworkStores<AppDbContext>()
 .AddDefaultTokenProviders();
 
+builder.Services.ConfigureApplicationCookie(options =>
+{
+    options.LoginPath = "/Hesap/Giris";
+    options.AccessDeniedPath = "/Hesap/ErisimEngellendi";
+});
+
 var app = builder.Build();
+
+using (var scope = app.Services.CreateScope())
+{
+    var services = scope.ServiceProvider;
+    await VeriTohumlayici.VerileriYukleAsync(services);
+}
 
 if (!app.Environment.IsDevelopment())
 {
