@@ -1,0 +1,59 @@
+@model IEnumerable<VeterinerKlinigi.Models.EvcilHayvan>
+@{
+    ViewData["Title"] = "Evcil Hayvanlarım";
+}
+
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <h2>Evcil Hayvanlarım</h2>
+    <a asp-action="Ekle" class="btn btn-success">+ Yeni Evcil Hayvan Ekle</a>
+</div>
+
+@if (TempData["Mesaj"] != null)
+{
+    <div class="alert alert-success alert-dismissible fade show" role="alert">
+        @TempData["Mesaj"]
+        <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Kapat"></button>
+    </div>
+}
+
+@if (!Model.Any())
+{
+    <div class="alert alert-info">
+        Henüz kayıtlı bir evcil hayvanınız bulunmuyor. Randevu alabilmek için önce dostunuzu ekleyebilirsiniz.
+    </div>
+}
+else
+{
+    <div class="row row-cols-1 row-cols-md-3 g-4">
+        @foreach (var item in Model)
+        {
+            <div class="col">
+                <div class="card h-100 shadow-sm">
+                    <div class="card-header bg-light d-flex justify-content-between align-items-center">
+                        <strong class="fs-5">@item.Ad</strong>
+                        <span class="badge bg-primary">@item.Tur</span>
+                    </div>
+                    <div class="card-body">
+                        <p class="mb-1"><strong>Irk:</strong> @(string.IsNullOrEmpty(item.Irk) ? "Belirtilmedi" : item.Irk)</p>
+                        <p class="mb-2">
+                            <strong>Doğum Tarihi:</strong>
+                            @(item.DogumTarihi.HasValue ? item.DogumTarihi.Value.ToString("dd.MM.yyyy") : "Belirtilmedi")
+                        </p>
+                        @if (!string.IsNullOrEmpty(item.AsiVeMuayeneNotlari))
+                        {
+                            <p class="small text-muted border-top pt-2 mb-0">
+                                <strong>Notlar:</strong> @item.AsiVeMuayeneNotlari
+                            </p>
+                        }
+                    </div>
+                    <div class="card-footer bg-white d-flex justify-content-between">
+                        <a asp-action="Duzenle" asp-route-id="@item.Id" class="btn btn-outline-primary btn-sm">Düzenle</a>
+                        <form asp-action="Sil" asp-route-id="@item.Id" method="post" onsubmit="return confirm('Bu kaydı silmek istediğinize emin misiniz?');">
+                            <button type="submit" class="btn btn-outline-danger btn-sm">Sil</button>
+                        </form>
+                    </div>
+                </div>
+            </div>
+        }
+    </div>
+}

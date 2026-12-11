@@ -1,0 +1,65 @@
+@model VeterinerKlinigi.Models.EvcilHayvan
+@{
+    ViewData["Title"] = "Evcil Hayvan Ekle";
+}
+
+<div class="row justify-content-center mt-3">
+    <div class="col-md-6">
+        <div class="card shadow-sm">
+            <div class="card-header bg-success text-white">
+                <h4 class="mb-0">Yeni Evcil Hayvan Kaydı</h4>
+            </div>
+            <div class="card-body p-4">
+                <form asp-action="Ekle" method="post">
+                    <div asp-validation-summary="ModelOnly" class="text-danger mb-3"></div>
+
+                    <div class="mb-3">
+                        <label asp-for="Ad" class="form-label">Adı</label>
+                        <input asp-for="Ad" class="form-control" placeholder="Örn: Pamuk" />
+                        <span asp-validation-for="Ad" class="text-danger"></span>
+                    </div>
+
+                    <div class="mb-3">
+                        <label asp-for="Tur" class="form-label">Türü</label>
+                        <select asp-for="Tur" class="form-select">
+                            <option value="">Tür Seçiniz...</option>
+                            <option value="Kedi">Kedi</option>
+                            <option value="Köpek">Köpek</option>
+                            <option value="Kuş">Kuş</option>
+                            <option value="Kemirgen">Kemirgen</option>
+                            <option value="Diğer">Diğer</option>
+                        </select>
+                        <span asp-validation-for="Tur" class="text-danger"></span>
+                    </div>
+
+                    <div class="mb-3">
+                        <label asp-for="Irk" class="form-label">Irkı (İsteğe Bağlı)</label>
+                        <input asp-for="Irk" class="form-control" placeholder="Örn: Tekir, Golden Retriever" />
+                        <span asp-validation-for="Irk" class="text-danger"></span>
+                    </div>
+
+                    <div class="mb-3">
+                        <label asp-for="DogumTarihi" class="form-label">Doğum Tarihi (İsteğe Bağlı)</label>
+                        <input asp-for="DogumTarihi" type="date" class="form-control" />
+                        <span asp-validation-for="DogumTarihi" class="text-danger"></span>
+                    </div>
+
+                    <div class="mb-3">
+                        <label asp-for="AsiVeMuayeneNotlari" class="form-label">Aşı ve Sağlık Notları</label>
+                        <textarea asp-for="AsiVeMuayeneNotlari" class="form-control" rows="3" placeholder="Bilinen alerji, kronik rahatsızlık veya aşı geçmişi..."></textarea>
+                        <span asp-validation-for="AsiVeMuayeneNotlari" class="text-danger"></span>
+                    </div>
+
+                    <div class="d-flex justify-content-between">
+                        <a asp-action="Index" class="btn btn-secondary">İptal</a>
+                        <button type="submit" class="btn btn-success">Kaydet</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}
