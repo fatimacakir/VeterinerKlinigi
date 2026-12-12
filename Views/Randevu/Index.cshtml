@@ -1,0 +1,85 @@
+@using VeterinerKlinigi.Models
+@model IEnumerable<Randevu>
+@{
+    ViewData["Title"] = "Randevularım";
+}
+
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <h2>Randevularım</h2>
+    <a asp-action="Al" class="btn btn-success">+ Yeni Randevu Al</a>
+</div>
+
+@if (TempData["Mesaj"] != null)
+{
+    <div class="alert alert-success alert-dismissible fade show" role="alert">
+        @TempData["Mesaj"]
+        <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Kapat"></button>
+    </div>
+}
+
+@if (!Model.Any())
+{
+    <div class="alert alert-info">
+        Henüz oluşturulmuş bir randevunuz bulunmuyor. Hemen yeni bir randevu alabilirsiniz.
+    </div>
+}
+else
+{
+    <div class="table-responsive">
+        <table class="table table-hover align-middle bg-white shadow-sm rounded">
+            <thead class="table-light">
+                <tr>
+                    <th>Tarih ve Saat</th>
+                    <th>Evcil Hayvan</th>
+                    <th>Hizmet</th>
+                    <th>Veteriner Hekim</th>
+                    <th>Durum</th>
+                    <th>İşlem</th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var item in Model)
+                {
+                    string rozetSinifi = item.Durum switch
+                    {
+                        RandevuDurumu.Onaylandi => "bg-success",
+                        RandevuDurumu.IptalEdildi => "bg-danger",
+                        RandevuDurumu.Tamamlandi => "bg-secondary",
+                        _ => "bg-warning text-dark"
+                    };
+
+                    string durumMetni = item.Durum switch
+                    {
+                        RandevuDurumu.Onaylandi => "Onaylandı",
+                        RandevuDurumu.IptalEdildi => "İptal Edildi",
+                        RandevuDurumu.Tamamlandi => "Tamamlandı",
+                        _ => "Bekliyor"
+                    };
+
+                    <tr>
+                        <td class="fw-semibold">@item.RandevuTarihi.ToString("dd.MM.yyyy HH:mm")</td>
+                        <td>@item.EvcilHayvan?.Ad <small class="text-muted">(@item.EvcilHayvan?.Tur)</small></td>
+                        <td>
+                            @item.Hizmet?.Ad
+                            <div class="small text-muted">@item.Hizmet?.Ucret.ToString("C0")</div>
+                        </td>
+                        <td>@item.Veteriner?.AdSoyad</td>
+                        <td><span class="badge @rozetSinifi">@durumMetni</span></td>
+                        <td>
+                            @if (item.Durum == RandevuDurumu.Beklemede)
+                            {
+                                <form asp-action="Iptal" asp-route-id="@item.Id" method="post" onsubmit="return confirm('Randevuyu iptal etmek istediğinize emin misiniz?');">
+                                    <button type="submit" class="btn btn-outline-danger btn-sm">İptal Et</button>
+                                </form>
+                            }
+                            else
+                            {
+                                <span class="text-muted small">-</span>
+                            }
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+}

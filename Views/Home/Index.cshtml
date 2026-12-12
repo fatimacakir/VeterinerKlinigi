@@ -11,7 +11,8 @@
         </p>
         @if (User.Identity != null && User.Identity.IsAuthenticated)
         {
-            <a asp-controller="EvcilHayvan" asp-action="Index" class="btn btn-success btn-lg me-2">Evcil Hayvanlarım</a>
+            <a asp-controller="Randevu" asp-action="Al" class="btn btn-success btn-lg me-2">Randevu Al</a>
+            <a asp-controller="EvcilHayvan" asp-action="Index" class="btn btn-outline-success btn-lg">Evcil Hayvanlarım</a>
         }
         else
         {

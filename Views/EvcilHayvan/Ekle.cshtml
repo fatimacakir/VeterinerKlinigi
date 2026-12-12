@@ -10,6 +10,13 @@
                 <h4 class="mb-0">Yeni Evcil Hayvan Kaydı</h4>
             </div>
             <div class="card-body p-4">
+                @if (TempData["Uyari"] != null)
+                {
+                    <div class="alert alert-warning">
+                        @TempData["Uyari"]
+                    </div>
+                }
+
                 <form asp-action="Ekle" method="post">
                     <div asp-validation-summary="ModelOnly" class="text-danger mb-3"></div>
 
