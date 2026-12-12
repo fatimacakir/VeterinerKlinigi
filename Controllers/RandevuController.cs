@@ -79,19 +79,46 @@ namespace VeterinerKlinigi.Controllers
             }
 
             var veteriner = await _context.Veterinerler.FindAsync(model.VeterinerId);
-            if (veteriner != null && (secilenSaat < veteriner.CalismaBaslangicSaati || secilenSaat >= veteriner.CalismaBitisSaati))
+            var secilenHizmet = await _context.Hizmetler.FindAsync(model.HizmetId);
+
+            if (veteriner != null && secilenHizmet != null)
             {
-                ModelState.AddModelError("Saat", $"Seçilen hekim yalnızca {veteriner.CalismaBaslangicSaati:hh\\:mm} - {veteriner.CalismaBitisSaati:hh\\:mm} saatleri arasında hizmet vermektedir.");
+                TimeSpan bitisSaati = secilenSaat.Add(TimeSpan.FromMinutes(secilenHizmet.SureDakika));
+
+                if (secilenSaat < veteriner.CalismaBaslangicSaati || bitisSaati > veteriner.CalismaBitisSaati)
+                {
+                    ModelState.AddModelError("Saat", $"Seçilen hizmet süresiyle birlikte randevu, hekimin çalışma saatleri ({veteriner.CalismaBaslangicSaati:hh\\:mm} - {veteriner.CalismaBitisSaati:hh\\:mm}) dışına taşmaktadır.");
+                }
             }
 
-            bool cakismaVarMi = await _context.Randevular.AnyAsync(r =>
-                r.VeterinerId == model.VeterinerId &&
-                r.RandevuTarihi == randevuTarihi &&
-                r.Durum != RandevuDurumu.IptalEdildi);
-
-            if (cakismaVarMi)
+            if (secilenHizmet != null)
             {
-                ModelState.AddModelError("Saat", "Seçilen veteriner hekimin bu tarih ve saatte başka bir randevusu bulunmaktadır.");
+                DateTime yeniBaslangic = randevuTarihi;
+                DateTime yeniBitis = randevuTarihi.AddMinutes(secilenHizmet.SureDakika);
+                DateTime gunBaslangic = randevuTarihi.Date;
+                DateTime gunBitis = gunBaslangic.AddDays(1);
+
+                var gununRandevulari = await _context.Randevular
+                    .Include(r => r.Hizmet)
+                    .Where(r => r.VeterinerId == model.VeterinerId &&
+                                r.RandevuTarihi >= gunBaslangic &&
+                                r.RandevuTarihi < gunBitis &&
+                                r.Durum != RandevuDurumu.IptalEdildi)
+                    .ToListAsync();
+
+                bool cakismaVarMi = gununRandevulari.Any(r =>
+                {
+                    int mevcutSure = r.Hizmet != null ? r.Hizmet.SureDakika : 30;
+                    DateTime mevcutBaslangic = r.RandevuTarihi;
+                    DateTime mevcutBitis = r.RandevuTarihi.AddMinutes(mevcutSure);
+
+                    return yeniBaslangic < mevcutBitis && yeniBitis > mevcutBaslangic;
+                });
+
+                if (cakismaVarMi)
+                {
+                    ModelState.AddModelError("Saat", "Seçilen veteriner hekimin bu saat aralığında devam eden başka bir randevusu bulunmaktadır.");
+                }
             }
 
             bool hayvanKullaniciyaAitMi = await _context.EvcilHayvanlar
@@ -111,7 +138,8 @@ namespace VeterinerKlinigi.Controllers
                     HizmetId = model.HizmetId,
                     RandevuTarihi = randevuTarihi,
                     SikayetVeNot = model.SikayetVeNot,
-                    Durum = RandevuDurumu.Beklemede                };
+                    Durum = RandevuDurumu.Beklemede
+                };
 
                 _context.Randevular.Add(yeniRandevu);
                 await _context.SaveChangesAsync();
