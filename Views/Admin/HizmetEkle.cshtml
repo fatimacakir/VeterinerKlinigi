@@ -1,0 +1,53 @@
+@model VeterinerKlinigi.Models.Hizmet
+@{
+    ViewData["Title"] = "Hizmet Ekle";
+}
+
+<div class="row justify-content-center mt-3">
+    <div class="col-md-6">
+        <div class="card shadow-sm">
+            <div class="card-header bg-success text-white">
+                <h4 class="mb-0">Yeni Klinik Hizmeti Ekle</h4>
+            </div>
+            <div class="card-body p-4">
+                <form asp-action="HizmetEkle" method="post">
+                    <div asp-validation-summary="ModelOnly" class="text-danger mb-3"></div>
+
+                    <div class="mb-3">
+                        <label asp-for="Ad" class="form-label">Hizmet Adı</label>
+                        <input asp-for="Ad" class="form-control" placeholder="Örn: Ultrasonografi" />
+                        <span asp-validation-for="Ad" class="text-danger"></span>
+                    </div>
+
+                    <div class="mb-3">
+                        <label asp-for="Aciklama" class="form-label">Açıklama</label>
+                        <textarea asp-for="Aciklama" class="form-control" rows="2" placeholder="Hizmet kapsamı hakkında kısa bilgi..."></textarea>
+                        <span asp-validation-for="Aciklama" class="text-danger"></span>
+                    </div>
+
+                    <div class="row">
+                        <div class="col-md-6 mb-3">
+                            <label asp-for="Ucret" class="form-label">Ücret (TL)</label>
+                            <input asp-for="Ucret" type="number" step="1" class="form-control" />
+                            <span asp-validation-for="Ucret" class="text-danger"></span>
+                        </div>
+                        <div class="col-md-6 mb-3">
+                            <label asp-for="SureDakika" class="form-label">İşlem Süresi (Dakika)</label>
+                            <input asp-for="SureDakika" type="number" step="5" class="form-control" />
+                            <span asp-validation-for="SureDakika" class="text-danger"></span>
+                        </div>
+                    </div>
+
+                    <div class="d-flex justify-content-between">
+                        <a asp-action="Hizmetler" class="btn btn-secondary">İptal</a>
+                        <button type="submit" class="btn btn-success">Kaydet</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}
