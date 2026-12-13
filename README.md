@@ -1,7 +1,7 @@
 # Veteriner Kliniği Randevu ve Hasta Takip Sistemi
 
 * **Öğrenci Numarası:** B241210089
-* **Adı Soyadı:** Fatma Çakır
+* **Adı Soyadı:** Fatıma Çakır
 * **Ders Grubu:** 1. Öğretim B Grubu
 * **GitHub Bağlantısı:** https://github.com/fatimacakir/VeterinerKlinigi.git
 
