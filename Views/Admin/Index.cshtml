@@ -57,12 +57,26 @@
 
 <div class="d-flex flex-wrap justify-content-between align-items-center mb-3 gap-2">
     <h4 class="mb-0">Tüm Randevular</h4>
+
+    <form asp-action="Index" method="get" class="d-flex gap-2">
+        @if (!string.IsNullOrEmpty(Model.SeciliDurum))
+        {
+            <input type="hidden" name="durum" value="@Model.SeciliDurum" />
+        }
+        <input type="text" name="arama" value="@Model.AramaMetni" class="form-control form-control-sm" placeholder="Hasta, sahip, hekim ara..." />
+        <button type="submit" class="btn btn-sm btn-success">Ara</button>
+        @if (!string.IsNullOrEmpty(Model.AramaMetni))
+        {
+            <a asp-action="Index" asp-route-durum="@Model.SeciliDurum" class="btn btn-sm btn-outline-secondary">Temizle</a>
+        }
+    </form>
+
     <div class="btn-group btn-group-sm" role="group">
-        <a asp-action="Index" class="btn @(string.IsNullOrEmpty(Model.SeciliDurum) ? "btn-dark" : "btn-outline-dark")">Tümü</a>
-        <a asp-action="Index" asp-route-durum="Beklemede" class="btn @(Model.SeciliDurum == "Beklemede" ? "btn-warning" : "btn-outline-warning text-dark")">Beklemede</a>
-        <a asp-action="Index" asp-route-durum="Onaylandi" class="btn @(Model.SeciliDurum == "Onaylandi" ? "btn-success" : "btn-outline-success")">Onaylandı</a>
-        <a asp-action="Index" asp-route-durum="Tamamlandi" class="btn @(Model.SeciliDurum == "Tamamlandi" ? "btn-secondary" : "btn-outline-secondary")">Tamamlandı</a>
-        <a asp-action="Index" asp-route-durum="IptalEdildi" class="btn @(Model.SeciliDurum == "IptalEdildi" ? "btn-danger" : "btn-outline-danger")">İptal Edildi</a>
+        <a asp-action="Index" asp-route-arama="@Model.AramaMetni" class="btn @(string.IsNullOrEmpty(Model.SeciliDurum) ? "btn-dark" : "btn-outline-dark")">Tümü</a>
+        <a asp-action="Index" asp-route-durum="Beklemede" asp-route-arama="@Model.AramaMetni" class="btn @(Model.SeciliDurum == "Beklemede" ? "btn-warning" : "btn-outline-warning text-dark")">Beklemede</a>
+        <a asp-action="Index" asp-route-durum="Onaylandi" asp-route-arama="@Model.AramaMetni" class="btn @(Model.SeciliDurum == "Onaylandi" ? "btn-success" : "btn-outline-success")">Onaylandı</a>
+        <a asp-action="Index" asp-route-durum="Tamamlandi" asp-route-arama="@Model.AramaMetni" class="btn @(Model.SeciliDurum == "Tamamlandi" ? "btn-secondary" : "btn-outline-secondary")">Tamamlandı</a>
+        <a asp-action="Index" asp-route-durum="IptalEdildi" asp-route-arama="@Model.AramaMetni" class="btn @(Model.SeciliDurum == "IptalEdildi" ? "btn-danger" : "btn-outline-danger")">İptal Edildi</a>
     </div>
 </div>
 

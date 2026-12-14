@@ -17,7 +17,7 @@ namespace VeterinerKlinigi.Controllers
         }
 
         // 1. Ana Yönetim Paneli ve Randevu Listesi
-        public async Task<IActionResult> Index(string? durum)
+        public async Task<IActionResult> Index(string? durum, string? arama)
         {
             var sorgu = _context.Randevular
                 .Include(r => r.EvcilHayvan)
@@ -30,6 +30,24 @@ namespace VeterinerKlinigi.Controllers
                 sorgu = sorgu.Where(r => r.Durum == parsedDurum);
             }
 
+            var kullaniciAdlari = await _context.Users
+                .ToDictionaryAsync(u => u.Id, u => u.AdSoyad);
+
+            var randevular = await sorgu
+                .OrderByDescending(r => r.RandevuTarihi)
+                .ToListAsync();
+
+            if (!string.IsNullOrWhiteSpace(arama))
+            {
+                var aranan = arama.Trim();
+                randevular = randevular.Where(r =>
+                    (r.EvcilHayvan != null && r.EvcilHayvan.Ad.Contains(aranan, StringComparison.OrdinalIgnoreCase)) ||
+                    (r.Veteriner != null && r.Veteriner.AdSoyad.Contains(aranan, StringComparison.OrdinalIgnoreCase)) ||
+                    (r.Hizmet != null && r.Hizmet.Ad.Contains(aranan, StringComparison.OrdinalIgnoreCase)) ||
+                    (r.EvcilHayvan != null && kullaniciAdlari.TryGetValue(r.EvcilHayvan.SahipId, out var sahip) && sahip.Contains(aranan, StringComparison.OrdinalIgnoreCase))
+                ).ToList();
+            }
+
             var model = new AdminPanelViewModel
             {
                 ToplamRandevu = await _context.Randevular.CountAsync(),
@@ -38,11 +56,9 @@ namespace VeterinerKlinigi.Controllers
                 AktifVeterinerSayisi = await _context.Veterinerler.CountAsync(v => v.AktifMi),
                 HizmetSayisi = await _context.Hizmetler.CountAsync(),
                 SeciliDurum = durum,
-                Randevular = await sorgu
-                    .OrderByDescending(r => r.RandevuTarihi)
-                    .ToListAsync(),
-                KullaniciAdlari = await _context.Users
-                    .ToDictionaryAsync(u => u.Id, u => u.AdSoyad)
+                AramaMetni = arama,
+                Randevular = randevular,
+                KullaniciAdlari = kullaniciAdlari
             };
 
             return View(model);
