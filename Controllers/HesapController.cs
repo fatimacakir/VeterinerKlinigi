@@ -42,7 +42,7 @@ namespace VeterinerKlinigi.Controllers
 
             if (sonuc.Succeeded)
             {
-                await _userManager.AddToRoleAsync(yeniKullanici, "Musteri");
+                await _userManager.AddToRoleAsync(yeniKullanici, "Uye");
                 await _signInManager.SignInAsync(yeniKullanici, isPersistent: false);
                 return RedirectToAction("Index", "Home");
             }

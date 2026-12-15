@@ -10,7 +10,7 @@
                 <h4 class="mb-0">Evcil Hayvan Bilgilerini Düzenle</h4>
             </div>
             <div class="card-body p-4">
-                <form asp-action="Duzenle" method="post">
+                <form asp-action="Duzenle" method="post" enctype="multipart/form-data">
                     <input type="hidden" asp-for="Id" />
                     <div asp-validation-summary="ModelOnly" class="text-danger mb-3"></div>
 
@@ -20,34 +20,35 @@
                         <span asp-validation-for="Ad" class="text-danger"></span>
                     </div>
 
-                    <div class="mb-3">
-                        <label asp-for="Tur" class="form-label">Türü</label>
-                        <select asp-for="Tur" class="form-select">
-                            <option value="Kedi">Kedi</option>
-                            <option value="Köpek">Köpek</option>
-                            <option value="Kuş">Kuş</option>
-                            <option value="Kemirgen">Kemirgen</option>
-                            <option value="Diğer">Diğer</option>
-                        </select>
-                        <span asp-validation-for="Tur" class="text-danger"></span>
+                    <div class="row">
+                        <div class="col-md-6 mb-3">
+                            <label asp-for="Tur" class="form-label">Tür</label>
+                            <input asp-for="Tur" class="form-control" />
+                            <span asp-validation-for="Tur" class="text-danger"></span>
+                        </div>
+                        <div class="col-md-6 mb-3">
+                            <label asp-for="Irk" class="form-label">Irk</label>
+                            <input asp-for="Irk" class="form-control" />
+                            <span asp-validation-for="Irk" class="text-danger"></span>
+                        </div>
+                    </div>
+
+                    <div class="row">
+                        <div class="col-md-6 mb-3">
+                            <label asp-for="DogumTarihi" class="form-label">Doğum Tarihi</label>
+                            <input asp-for="DogumTarihi" type="date" class="form-control" />
+                            <span asp-validation-for="DogumTarihi" class="text-danger"></span>
+                        </div>
+                        <div class="col-md-6 mb-3">
+                            <label asp-for="Kilo" class="form-label">Kilo (kg)</label>
+                            <input asp-for="Kilo" type="number" step="0.1" class="form-control" />
+                            <span asp-validation-for="Kilo" class="text-danger"></span>
+                        </div>
                     </div>
 
                     <div class="mb-3">
-                        <label asp-for="Irk" class="form-label">Irkı</label>
-                        <input asp-for="Irk" class="form-control" />
-                        <span asp-validation-for="Irk" class="text-danger"></span>
-                    </div>
-
-                    <div class="mb-3">
-                        <label asp-for="DogumTarihi" class="form-label">Doğum Tarihi</label>
-                        <input asp-for="DogumTarihi" type="date" class="form-control" />
-                        <span asp-validation-for="DogumTarihi" class="text-danger"></span>
-                    </div>
-
-                    <div class="mb-3">
-                        <label asp-for="AsiVeMuayeneNotlari" class="form-label">Aşı ve Sağlık Notları</label>
-                        <textarea asp-for="AsiVeMuayeneNotlari" class="form-control" rows="3"></textarea>
-                        <span asp-validation-for="AsiVeMuayeneNotlari" class="text-danger"></span>
+                        <label class="form-label">Yeni Fotoğraf Yükle (İsteğe Bağlı)</label>
+                        <input type="file" name="fotoDosyasi" accept=".jpg,.jpeg,.png,.webp" class="form-control" />
                     </div>
 
                     <div class="d-flex justify-content-between">

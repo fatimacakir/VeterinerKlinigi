@@ -39,10 +39,7 @@ namespace VeterinerKlinigi.Controllers
         public async Task<IActionResult> Al()
         {
             var kullaniciId = _userManager.GetUserId(User);
-            if (kullaniciId == null)
-            {
-                return Challenge();
-            }
+            if (kullaniciId == null) return Challenge();
 
             var hayvanVarMi = await _context.EvcilHayvanlar.AnyAsync(h => h.SahipId == kullaniciId);
             if (!hayvanVarMi)
@@ -61,10 +58,7 @@ namespace VeterinerKlinigi.Controllers
         public async Task<IActionResult> Al(RandevuAlViewModel model)
         {
             var kullaniciId = _userManager.GetUserId(User);
-            if (kullaniciId == null)
-            {
-                return Challenge();
-            }
+            if (kullaniciId == null) return Challenge();
 
             if (!TimeSpan.TryParse(model.Saat, out TimeSpan secilenSaat))
             {
@@ -80,6 +74,14 @@ namespace VeterinerKlinigi.Controllers
 
             var veteriner = await _context.Veterinerler.FindAsync(model.VeterinerId);
             var secilenHizmet = await _context.Hizmetler.FindAsync(model.HizmetId);
+
+            bool hizmetVerebilirMi = await _context.VeterinerHizmetler
+                .AnyAsync(vh => vh.VeterinerId == model.VeterinerId && vh.HizmetId == model.HizmetId);
+
+            if (!hizmetVerebilirMi)
+            {
+                ModelState.AddModelError("VeterinerId", "Seçilen veteriner hekim bu hizmeti vermemektedir.");
+            }
 
             if (veteriner != null && secilenHizmet != null)
             {
@@ -103,7 +105,8 @@ namespace VeterinerKlinigi.Controllers
                     .Where(r => r.VeterinerId == model.VeterinerId &&
                                 r.RandevuTarihi >= gunBaslangic &&
                                 r.RandevuTarihi < gunBitis &&
-                                r.Durum != RandevuDurumu.IptalEdildi)
+                                r.Durum != RandevuDurumu.IptalEdildi &&
+                                r.Durum != RandevuDurumu.Reddedildi)
                     .ToListAsync();
 
                 bool cakismaVarMi = gununRandevulari.Any(r =>
@@ -162,7 +165,9 @@ namespace VeterinerKlinigi.Controllers
                 .Include(r => r.EvcilHayvan)
                 .FirstOrDefaultAsync(r => r.Id == id && r.EvcilHayvan != null && r.EvcilHayvan.SahipId == kullaniciId);
 
-            if (randevu != null && randevu.Durum == RandevuDurumu.Beklemede)
+            if (randevu == null) return Forbid();
+
+            if (randevu.Durum == RandevuDurumu.Beklemede)
             {
                 randevu.Durum = RandevuDurumu.IptalEdildi;
                 await _context.SaveChangesAsync();
@@ -183,14 +188,21 @@ namespace VeterinerKlinigi.Controllers
                 })
                 .ToListAsync();
 
-            model.Veterinerler = await _context.Veterinerler
+            var aktifVeterinerler = await _context.Veterinerler
+                .Include(v => v.VeterinerHizmetler)
+                .ThenInclude(vh => vh.Hizmet)
                 .Where(v => v.AktifMi)
-                .Select(v => new SelectListItem
+                .ToListAsync();
+
+            model.Veterinerler = aktifVeterinerler.Select(v =>
+            {
+                var hizmetAdlari = string.Join(", ", v.VeterinerHizmetler.Where(vh => vh.Hizmet != null).Select(vh => vh.Hizmet!.Ad));
+                return new SelectListItem
                 {
                     Value = v.Id.ToString(),
-                    Text = $"{v.AdSoyad} - {v.UzmanlikAlani} ({v.CalismaBaslangicSaati:hh\\:mm}-{v.CalismaBitisSaati:hh\\:mm})"
-                })
-                .ToListAsync();
+                    Text = $"{v.AdSoyad} - {v.UzmanlikAlani} [{hizmetAdlari}] ({v.CalismaBaslangicSaati:hh\\:mm}-{v.CalismaBitisSaati:hh\\:mm})"
+                };
+            }).ToList();
 
             model.Hizmetler = await _context.Hizmetler
                 .Select(h => new SelectListItem

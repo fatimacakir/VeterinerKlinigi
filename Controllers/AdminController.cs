@@ -16,7 +16,6 @@ namespace VeterinerKlinigi.Controllers
             _context = context;
         }
 
-        // 1. Ana Yönetim Paneli ve Randevu Listesi
         public async Task<IActionResult> Index(string? durum, string? arama)
         {
             var sorgu = _context.Randevular
@@ -79,7 +78,6 @@ namespace VeterinerKlinigi.Controllers
             return RedirectToAction(nameof(Index));
         }
 
-        // 2. Veteriner Hekim Yönetimi
         public async Task<IActionResult> Veterinerler()
         {
             var veterinerler = await _context.Veterinerler.ToListAsync();
@@ -87,8 +85,9 @@ namespace VeterinerKlinigi.Controllers
         }
 
         [HttpGet]
-        public IActionResult VeterinerEkle()
+        public async Task<IActionResult> VeterinerEkle()
         {
+            ViewBag.TumHizmetler = await _context.Hizmetler.ToListAsync();
             var model = new Veteriner
             {
                 CalismaBaslangicSaati = new TimeSpan(9, 0, 0),
@@ -100,7 +99,7 @@ namespace VeterinerKlinigi.Controllers
 
         [HttpPost]
         [ValidateAntiForgeryToken]
-        public async Task<IActionResult> VeterinerEkle(Veteriner veteriner)
+        public async Task<IActionResult> VeterinerEkle(Veteriner veteriner, int[] seciliHizmetler)
         {
             if (veteriner.CalismaBitisSaati <= veteriner.CalismaBaslangicSaati)
             {
@@ -111,28 +110,45 @@ namespace VeterinerKlinigi.Controllers
             {
                 _context.Veterinerler.Add(veteriner);
                 await _context.SaveChangesAsync();
+
+                foreach (var hizmetId in seciliHizmetler)
+                {
+                    _context.VeterinerHizmetler.Add(new VeterinerHizmet
+                    {
+                        VeterinerId = veteriner.Id,
+                        HizmetId = hizmetId
+                    });
+                }
+                await _context.SaveChangesAsync();
+
                 TempData["Mesaj"] = "Yeni veteriner hekim eklendi.";
                 return RedirectToAction(nameof(Veterinerler));
             }
 
+            ViewBag.TumHizmetler = await _context.Hizmetler.ToListAsync();
             return View(veteriner);
         }
 
         [HttpGet]
         public async Task<IActionResult> VeterinerDuzenle(int id)
         {
-            var veteriner = await _context.Veterinerler.FindAsync(id);
+            var veteriner = await _context.Veterinerler
+                .Include(v => v.VeterinerHizmetler)
+                .FirstOrDefaultAsync(v => v.Id == id);
+
             if (veteriner == null)
             {
                 return NotFound();
             }
 
+            ViewBag.TumHizmetler = await _context.Hizmetler.ToListAsync();
+            ViewBag.SeciliHizmetIds = veteriner.VeterinerHizmetler.Select(vh => vh.HizmetId).ToList();
             return View(veteriner);
         }
 
         [HttpPost]
         [ValidateAntiForgeryToken]
-        public async Task<IActionResult> VeterinerDuzenle(int id, Veteriner veteriner)
+        public async Task<IActionResult> VeterinerDuzenle(int id, Veteriner veteriner, int[] seciliHizmetler)
         {
             if (id != veteriner.Id)
             {
@@ -146,12 +162,35 @@ namespace VeterinerKlinigi.Controllers
 
             if (ModelState.IsValid)
             {
-                _context.Update(veteriner);
+                var mevcutVet = await _context.Veterinerler
+                    .Include(v => v.VeterinerHizmetler)
+                    .FirstOrDefaultAsync(v => v.Id == id);
+
+                if (mevcutVet == null) return NotFound();
+
+                mevcutVet.AdSoyad = veteriner.AdSoyad;
+                mevcutVet.UzmanlikAlani = veteriner.UzmanlikAlani;
+                mevcutVet.CalismaBaslangicSaati = veteriner.CalismaBaslangicSaati;
+                mevcutVet.CalismaBitisSaati = veteriner.CalismaBitisSaati;
+                mevcutVet.AktifMi = veteriner.AktifMi;
+
+                _context.VeterinerHizmetler.RemoveRange(mevcutVet.VeterinerHizmetler);
+                foreach (var hizmetId in seciliHizmetler)
+                {
+                    _context.VeterinerHizmetler.Add(new VeterinerHizmet
+                    {
+                        VeterinerId = mevcutVet.Id,
+                        HizmetId = hizmetId
+                    });
+                }
+
                 await _context.SaveChangesAsync();
                 TempData["Mesaj"] = "Veteriner hekim bilgileri güncellendi.";
                 return RedirectToAction(nameof(Veterinerler));
             }
 
+            ViewBag.TumHizmetler = await _context.Hizmetler.ToListAsync();
+            ViewBag.SeciliHizmetIds = seciliHizmetler.ToList();
             return View(veteriner);
         }
 
@@ -170,7 +209,6 @@ namespace VeterinerKlinigi.Controllers
             return RedirectToAction(nameof(Veterinerler));
         }
 
-        // 3. Klinik Hizmetleri Yönetimi
         public async Task<IActionResult> Hizmetler()
         {
             var hizmetler = await _context.Hizmetler.ToListAsync();

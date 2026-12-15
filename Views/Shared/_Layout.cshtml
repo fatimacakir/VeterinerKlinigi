@@ -42,6 +42,12 @@
                                     <a class="nav-link text-danger fw-semibold" asp-controller="Admin" asp-action="Index">Yönetim Paneli</a>
                                 </li>
                             }
+                            @if (User.IsInRole("Veteriner"))
+                            {
+                                <li class="nav-item">
+                                    <a class="nav-link text-primary fw-semibold" asp-controller="VeterinerPanel" asp-action="Index">Veteriner Paneli</a>
+                                </li>
+                            }
                         }
                     </ul>
                     <ul class="navbar-nav">

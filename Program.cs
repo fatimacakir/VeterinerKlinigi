@@ -1,4 +1,6 @@
+using System.Globalization;
 using Microsoft.AspNetCore.Identity;
+using Microsoft.AspNetCore.Localization;
 using Microsoft.EntityFrameworkCore;
 using VeterinerKlinigi.Data;
 using VeterinerKlinigi.Models;
@@ -13,10 +15,10 @@ builder.Services.AddDbContext<AppDbContext>(options =>
 builder.Services.AddIdentity<Kullanici, IdentityRole>(options =>
 {
     options.Password.RequireDigit = false;
-    options.Password.RequiredLength = 6;
-    options.Password.RequireNonAlphanumeric = false;
-    options.Password.RequireUppercase = false;
+    options.Password.RequiredLength = 3;
     options.Password.RequireLowercase = false;
+    options.Password.RequireUppercase = false;
+    options.Password.RequireNonAlphanumeric = false;
 })
 .AddEntityFrameworkStores<AppDbContext>()
 .AddDefaultTokenProviders();
@@ -29,11 +31,15 @@ builder.Services.ConfigureApplicationCookie(options =>
 
 var app = builder.Build();
 
-using (var scope = app.Services.CreateScope())
+var kultur = new CultureInfo("tr-TR");
+kultur.NumberFormat.NumberDecimalSeparator = ".";
+kultur.NumberFormat.CurrencyDecimalSeparator = ".";
+app.UseRequestLocalization(new RequestLocalizationOptions
 {
-    var services = scope.ServiceProvider;
-    await VeriTohumlayici.VerileriYukleAsync(services);
-}
+    DefaultRequestCulture = new RequestCulture(kultur),
+    SupportedCultures = new[] { kultur },
+    SupportedUICultures = new[] { kultur }
+});
 
 if (!app.Environment.IsDevelopment())
 {
@@ -53,5 +59,7 @@ app.MapControllerRoute(
     name: "default",
     pattern: "{controller=Home}/{action=Index}/{id?}")
     .WithStaticAssets();
+
+await SeedData.VerileriYukleAsync(app.Services);
 
 app.Run();

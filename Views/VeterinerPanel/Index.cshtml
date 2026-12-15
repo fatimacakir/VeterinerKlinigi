@@ -1,0 +1,107 @@
+@using VeterinerKlinigi.Models
+@model IEnumerable<Randevu>
+@{
+    var veteriner = ViewBag.Veteriner as Veteriner;
+    var kullaniciAdlari = ViewBag.KullaniciAdlari as Dictionary<string, string> ?? new Dictionary<string, string>();
+    ViewData["Title"] = "Veteriner Hekim Paneli";
+}
+
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <div>
+        <h2 class="mb-0">Veteriner Hekim Paneli</h2>
+        @if (veteriner != null)
+        {
+            <small class="text-muted">@veteriner.AdSoyad - @veteriner.UzmanlikAlani</small>
+        }
+    </div>
+</div>
+
+@if (TempData["Mesaj"] != null)
+{
+    <div class="alert alert-success alert-dismissible fade show" role="alert">
+        @TempData["Mesaj"]
+        <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+    </div>
+}
+
+@if (!Model.Any())
+{
+    <div class="alert alert-info">Adınıza kayıtlı bir randevu bulunmamaktadır.</div>
+}
+else
+{
+    <div class="table-responsive">
+        <table class="table table-hover align-middle bg-white shadow-sm rounded">
+            <thead class="table-light">
+                <tr>
+                    <th>Tarih / Saat</th>
+                    <th>Hayvan Sahibi</th>
+                    <th>Hasta</th>
+                    <th>Hizmet</th>
+                    <th>Durum</th>
+                    <th>İşlemler</th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var item in Model)
+                {
+                    string sahipAdi = (item.EvcilHayvan != null && kullaniciAdlari.ContainsKey(item.EvcilHayvan.SahipId))
+                        ? kullaniciAdlari[item.EvcilHayvan.SahipId]
+                        : "Bilinmiyor";
+
+                    string rozet = item.Durum switch
+                    {
+                        RandevuDurumu.Onaylandi => "bg-success",
+                        RandevuDurumu.Reddedildi => "bg-danger",
+                        RandevuDurumu.IptalEdildi => "bg-danger",
+                        RandevuDurumu.Tamamlandi => "bg-secondary",
+                        _ => "bg-warning text-dark"
+                    };
+
+                    <tr>
+                        <td class="fw-semibold">@item.RandevuTarihi.ToString("dd.MM.yyyy HH:mm")</td>
+                        <td>@sahipAdi</td>
+                        <td>
+                            @item.EvcilHayvan?.Ad <small class="text-muted">(@item.EvcilHayvan?.Tur)</small>
+                            @if (!string.IsNullOrEmpty(item.SikayetVeNot))
+                            {
+                                <div class="small text-muted">Şikayet: @item.SikayetVeNot</div>
+                            }
+                            @if (!string.IsNullOrEmpty(item.MuayeneNotu))
+                            {
+                                <div class="small text-success fw-semibold">Muayene Notu: @item.MuayeneNotu</div>
+                            }
+                        </td>
+                        <td>@item.Hizmet?.Ad</td>
+                        <td><span class="badge @rozet">@item.Durum</span></td>
+                        <td>
+                            <div class="d-flex flex-wrap gap-1">
+                                @if (item.Durum == RandevuDurumu.Beklemede)
+                                {
+                                    <form asp-action="DurumGuncelle" method="post">
+                                        <input type="hidden" name="id" value="@item.Id" />
+                                        <input type="hidden" name="yeniDurum" value="@RandevuDurumu.Onaylandi" />
+                                        <button type="submit" class="btn btn-sm btn-success">Onayla</button>
+                                    </form>
+                                    <form asp-action="DurumGuncelle" method="post">
+                                        <input type="hidden" name="id" value="@item.Id" />
+                                        <input type="hidden" name="yeniDurum" value="@RandevuDurumu.Reddedildi" />
+                                        <button type="submit" class="btn btn-sm btn-danger">Reddet</button>
+                                    </form>
+                                }
+                                @if (item.Durum == RandevuDurumu.Onaylandi || item.Durum == RandevuDurumu.Beklemede)
+                                {
+                                    <a asp-action="MuayeneTamamla" asp-route-id="@item.Id" class="btn btn-sm btn-primary">Muayene Notu & Tamamla</a>
+                                }
+                                @if (item.EvcilHayvan != null)
+                                {
+                                    <a asp-controller="AsiKaydi" asp-action="Index" asp-route-hayvanId="@item.EvcilHayvanId" class="btn btn-sm btn-outline-success">Aşı Karnesi</a>
+                                }
+                            </div>
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+}

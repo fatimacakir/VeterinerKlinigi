@@ -6,7 +6,7 @@ namespace VeterinerKlinigi.Models
     {
         public int Id { get; set; }
 
-        [Required(ErrorMessage = "Veteriner adı soyadı zorunludur.")]
+        [Required(ErrorMessage = "Ad Soyad zorunludur.")]
         [StringLength(100)]
         public string AdSoyad { get; set; } = string.Empty;
 
@@ -18,6 +18,8 @@ namespace VeterinerKlinigi.Models
         public TimeSpan CalismaBitisSaati { get; set; } = new TimeSpan(18, 0, 0);
         public bool AktifMi { get; set; } = true;
 
-        public ICollection<Randevu> Randevular { get; set; } = new List<Randevu>();
+        public string? KullaniciId { get; set; }
+
+        public ICollection<VeterinerHizmet> VeterinerHizmetler { get; set; } = new List<VeterinerHizmet>();
     }
 }

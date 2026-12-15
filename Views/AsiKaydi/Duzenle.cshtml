@@ -1,0 +1,55 @@
+@model VeterinerKlinigi.Models.AsiKaydi
+@{
+    var hayvan = ViewBag.Hayvan as VeterinerKlinigi.Models.EvcilHayvan;
+    ViewData["Title"] = "Aşı Kaydı Düzenle";
+}
+
+<div class="row justify-content-center mt-3">
+    <div class="col-md-6">
+        <div class="card shadow-sm">
+            <div class="card-header bg-primary text-white">
+                <h4 class="mb-0">@hayvan?.Ad - Aşı Kaydını Düzenle</h4>
+            </div>
+            <div class="card-body p-4">
+                <form asp-action="Duzenle" method="post">
+                    <input type="hidden" asp-for="Id" />
+                    <input type="hidden" asp-for="EvcilHayvanId" />
+                    <div asp-validation-summary="ModelOnly" class="text-danger mb-3"></div>
+
+                    <div class="mb-3">
+                        <label asp-for="AsiAdi" class="form-label">Aşı Adı</label>
+                        <input asp-for="AsiAdi" class="form-control" />
+                        <span asp-validation-for="AsiAdi" class="text-danger"></span>
+                    </div>
+
+                    <div class="row">
+                        <div class="col-md-6 mb-3">
+                            <label asp-for="YapildigiTarih" class="form-label">Yapıldığı Tarih</label>
+                            <input asp-for="YapildigiTarih" type="date" class="form-control" />
+                            <span asp-validation-for="YapildigiTarih" class="text-danger"></span>
+                        </div>
+                        <div class="col-md-6 mb-3">
+                            <label asp-for="SonrakiDozTarihi" class="form-label">Sonraki Doz Tarihi</label>
+                            <input asp-for="SonrakiDozTarihi" type="date" class="form-control" />
+                            <span asp-validation-for="SonrakiDozTarihi" class="text-danger"></span>
+                        </div>
+                    </div>
+
+                    <div class="mb-3">
+                        <label asp-for="Notlar" class="form-label">Notlar</label>
+                        <textarea asp-for="Notlar" class="form-control" rows="2"></textarea>
+                    </div>
+
+                    <div class="d-flex justify-content-between">
+                        <a asp-action="Index" asp-route-hayvanId="@Model.EvcilHayvanId" class="btn btn-secondary">İptal</a>
+                        <button type="submit" class="btn btn-primary">Güncelle</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}
