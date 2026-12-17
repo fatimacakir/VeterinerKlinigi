@@ -28,6 +28,9 @@
                         <li class="nav-item">
                             <a class="nav-link text-dark" asp-controller="Home" asp-action="Index">Ana Sayfa</a>
                         </li>
+                        <li class="nav-item">
+                            <a class="nav-link text-success fw-semibold" asp-controller="Asistan" asp-action="Index">AI Asistan</a>
+                        </li>
                         @if (SignInManager.IsSignedIn(User))
                         {
                             <li class="nav-item">

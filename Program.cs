@@ -3,6 +3,7 @@ using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Localization;
 using Microsoft.EntityFrameworkCore;
 using VeterinerKlinigi.Data;
+using VeterinerKlinigi.Mcp;
 using VeterinerKlinigi.Models;
 using VeterinerKlinigi.Services;
 
@@ -13,7 +14,10 @@ builder.Services.AddControllersWithViews();
 builder.Services.AddDbContext<AppDbContext>(options =>
     options.UseSqlite(builder.Configuration.GetConnectionString("DefaultConnection")));
 
+builder.Services.AddHttpClient();
 builder.Services.AddScoped<IKlinikServisi, KlinikServisi>();
+builder.Services.AddScoped<IKlinikMcpSunucusu, KlinikMcpSunucusu>();
+builder.Services.AddScoped<IYapayZekaAsistanServisi, YapayZekaAsistanServisi>();
 
 builder.Services.AddIdentity<Kullanici, IdentityRole>(options =>
 {
