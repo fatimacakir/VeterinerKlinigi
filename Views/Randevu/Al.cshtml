@@ -4,13 +4,13 @@
 }
 
 <div class="row justify-content-center mt-3">
-    <div class="col-md-7">
+    <div class="col-md-10 col-lg-8">
         <div class="card shadow-sm">
             <div class="card-header bg-success text-white">
                 <h4 class="mb-0">Yeni Klinik Randevusu</h4>
             </div>
             <div class="card-body p-4">
-                <form asp-action="Al" method="post">
+                <form id="randevuForm" asp-action="Al" method="post">
                     <div asp-validation-summary="ModelOnly" class="text-danger mb-3"></div>
 
                     <div class="mb-3">
@@ -34,41 +34,30 @@
                         <select asp-for="VeterinerId" asp-items="Model.Veterinerler" class="form-select">
                             <option value="">Hekim Seçiniz...</option>
                         </select>
+                        <div id="veterinerBilgi" class="form-text text-muted mt-1"></div>
                         <span asp-validation-for="VeterinerId" class="text-danger"></span>
                     </div>
 
-                    <div class="row">
-                        <div class="col-md-6 mb-3">
-                            <label asp-for="Tarih" class="form-label">Randevu Tarihi</label>
-                            <input asp-for="Tarih" type="date" min="@DateTime.Today.ToString("yyyy-MM-dd")" class="form-control" />
-                            <span asp-validation-for="Tarih" class="text-danger"></span>
+                    <div class="mb-3">
+                        <label asp-for="Tarih" class="form-label">Randevu Tarihi</label>
+                        <input asp-for="Tarih" type="date" min="@DateTime.Today.ToString("yyyy-MM-dd")" class="form-control" />
+                        <span asp-validation-for="Tarih" class="text-danger"></span>
+                    </div>
+
+                    <div class="mb-3">
+                        <div class="d-flex justify-content-between align-items-center mb-2">
+                            <label asp-for="Saat" class="form-label mb-0">Müsait Randevu Saatleri</label>
+                            <span id="secilenSaatRozeti" class="badge bg-success d-none"></span>
                         </div>
 
-                        <div class="col-md-6 mb-3">
-                            <label asp-for="Saat" class="form-label">Randevu Saati</label>
-                            <select asp-for="Saat" class="form-select">
-                                <option value="">Saat Seçiniz...</option>
-                                <option value="09:00">09:00</option>
-                                <option value="09:30">09:30</option>
-                                <option value="10:00">10:00</option>
-                                <option value="10:30">10:30</option>
-                                <option value="11:00">11:00</option>
-                                <option value="11:30">11:30</option>
-                                <option value="13:00">13:00</option>
-                                <option value="13:30">13:30</option>
-                                <option value="14:00">14:00</option>
-                                <option value="14:30">14:30</option>
-                                <option value="15:00">15:00</option>
-                                <option value="15:30">15:30</option>
-                                <option value="16:00">16:00</option>
-                                <option value="16:30">16:30</option>
-                                <option value="17:00">17:00</option>
-                                <option value="17:30">17:30</option>
-                                <option value="18:00">18:00</option>
-                                <option value="18:30">18:30</option>
-                            </select>
-                            <span asp-validation-for="Saat" class="text-danger"></span>
+                        <input asp-for="Saat" type="hidden" />
+
+                        <div id="saatAlani" class="border rounded p-3 bg-light">
+                            <div class="text-muted small">Müsait saatleri görmek için hizmet, veteriner hekim ve tarih seçiniz.</div>
                         </div>
+
+                        <span asp-validation-for="Saat" class="text-danger"></span>
+                        <span id="saatIstemciHata" class="text-danger small d-block mt-1"></span>
                     </div>
 
                     <div class="mb-3">
@@ -89,4 +78,225 @@
 
 @section Scripts {
     <partial name="_ValidationScriptsPartial" />
+
+    <script>
+        (function () {
+            const form = document.getElementById("randevuForm");
+            const hizmetSelect = document.getElementById("HizmetId");
+            const vetSelect = document.getElementById("VeterinerId");
+            const vetBilgi = document.getElementById("veterinerBilgi");
+            const tarihInput = document.getElementById("Tarih");
+            const saatInput = document.getElementById("Saat");
+            const saatAlani = document.getElementById("saatAlani");
+            const saatIstemciHata = document.getElementById("saatIstemciHata");
+            const secilenSaatRozeti = document.getElementById("secilenSaatRozeti");
+
+            const tumVeterinerSecenekleri = vetSelect.innerHTML;
+            let vetIstekSayaci = 0;
+            let saatIstekSayaci = 0;
+
+            function mesajGoster(metin, sinif = "text-muted") {
+                saatAlani.innerHTML = "";
+                const div = document.createElement("div");
+                div.className = "small " + sinif;
+                div.textContent = metin;
+                saatAlani.appendChild(div);
+            }
+
+            function yukleniyorGoster() {
+                saatAlani.innerHTML = "";
+                const wrapper = document.createElement("div");
+                wrapper.className = "d-flex align-items-center gap-2 text-muted small";
+
+                const spinner = document.createElement("span");
+                spinner.className = "spinner-border spinner-border-sm text-success";
+                spinner.setAttribute("role", "status");
+
+                const yazi = document.createElement("span");
+                yazi.textContent = "Müsait saatler kontrol ediliyor...";
+
+                wrapper.appendChild(spinner);
+                wrapper.appendChild(yazi);
+                saatAlani.appendChild(wrapper);
+            }
+
+            function seciliSaatiGuncelle(saat) {
+                saatInput.value = saat || "";
+                saatIstemciHata.textContent = "";
+
+                if (saat) {
+                    secilenSaatRozeti.textContent = "Seçilen saat: " + saat;
+                    secilenSaatRozeti.classList.remove("d-none");
+                } else {
+                    secilenSaatRozeti.textContent = "";
+                    secilenSaatRozeti.classList.add("d-none");
+                }
+
+                const butonlar = saatAlani.querySelectorAll("button[data-saat]");
+                butonlar.forEach(function (btn) {
+                    const seciliMi = btn.getAttribute("data-saat") === saat;
+                    btn.classList.toggle("btn-success", seciliMi);
+                    btn.classList.toggle("text-white", seciliMi);
+                    btn.classList.toggle("btn-outline-success", !seciliMi);
+                });
+            }
+
+            function saatButonlariniOlustur(saatler, korunacakSaat) {
+                saatAlani.innerHTML = "";
+
+                const grid = document.createElement("div");
+                grid.className = "d-flex flex-wrap gap-2";
+
+                saatler.forEach(function (saat) {
+                    const btn = document.createElement("button");
+                    btn.type = "button";
+                    btn.className = "btn btn-sm btn-outline-success px-3";
+                    btn.setAttribute("data-saat", saat);
+                    btn.textContent = saat;
+                    btn.addEventListener("click", function () {
+                        seciliSaatiGuncelle(saat);
+                    });
+                    grid.appendChild(btn);
+                });
+
+                saatAlani.appendChild(grid);
+
+                if (korunacakSaat && saatler.includes(korunacakSaat)) {
+                    seciliSaatiGuncelle(korunacakSaat);
+                } else {
+                    seciliSaatiGuncelle("");
+                }
+            }
+
+            async function musaitSaatleriYukle(korunacakSaat = "") {
+                const hizmetId = hizmetSelect.value;
+                const veterinerId = vetSelect.value;
+                const tarih = tarihInput.value;
+
+                if (!hizmetId || !veterinerId || !tarih) {
+                    seciliSaatiGuncelle("");
+                    mesajGoster("Müsait saatleri görmek için hizmet, veteriner hekim ve tarih seçiniz.");
+                    return;
+                }
+
+                const aktifIstek = ++saatIstekSayaci;
+                if (!korunacakSaat) {
+                    seciliSaatiGuncelle("");
+                }
+                yukleniyorGoster();
+
+                try {
+                    const url = `/api/veterinerler/${encodeURIComponent(veterinerId)}/musait-saatler?hizmetId=${encodeURIComponent(hizmetId)}&tarih=${encodeURIComponent(tarih)}`;
+                    const yanit = await fetch(url);
+                    if (aktifIstek !== saatIstekSayaci) return;
+
+                    const veri = await yanit.json();
+                    if (!yanit.ok) {
+                        seciliSaatiGuncelle("");
+                        mesajGoster(veri.mesaj || "Müsait saatler alınamadı.", "text-danger");
+                        return;
+                    }
+
+                    const saatler = Array.isArray(veri.musaitSaatler) ? veri.musaitSaatler : [];
+                    if (saatler.length === 0) {
+                        seciliSaatiGuncelle("");
+                        mesajGoster("Seçilen tarih için uygun randevu saati bulunmuyor. Lütfen farklı bir tarih veya hekim deneyiniz.", "text-warning-emphasis");
+                        return;
+                    }
+
+                    saatButonlariniOlustur(saatler, korunacakSaat);
+                } catch {
+                    if (aktifIstek !== saatIstekSayaci) return;
+                    seciliSaatiGuncelle("");
+                    mesajGoster("Sunucuya bağlanılamadı. Lütfen tekrar deneyiniz.", "text-danger");
+                }
+            }
+
+            async function veterinerleriFiltrele(tercihEdilenVetId = "", korunacakSaat = "") {
+                const hizmetId = hizmetSelect.value;
+                const aktifIstek = ++vetIstekSayaci;
+
+                if (!hizmetId) {
+                    vetSelect.innerHTML = tumVeterinerSecenekleri;
+                    vetSelect.disabled = false;
+                    vetBilgi.textContent = "";
+                    if (tercihEdilenVetId && Array.from(vetSelect.options).some(o => o.value === String(tercihEdilenVetId))) {
+                        vetSelect.value = String(tercihEdilenVetId);
+                    }
+                    await musaitSaatleriYukle(korunacakSaat);
+                    return;
+                }
+
+                try {
+                    const yanit = await fetch(`/api/veterinerler?hizmetId=${encodeURIComponent(hizmetId)}&sadeceAktif=true`);
+                    if (aktifIstek !== vetIstekSayaci) return;
+                    if (!yanit.ok) return;
+
+                    const veterinerler = await yanit.json();
+                    vetSelect.innerHTML = "";
+
+                    const varsayilanOpt = document.createElement("option");
+                    varsayilanOpt.value = "";
+                    varsayilanOpt.textContent = veterinerler.length > 0
+                        ? "Hekim Seçiniz..."
+                        : "Bu hizmeti veren aktif hekim bulunamadı";
+                    vetSelect.appendChild(varsayilanOpt);
+
+                    veterinerler.forEach(function (v) {
+                        const opt = document.createElement("option");
+                        opt.value = String(v.id);
+                        const hizmetListesi = Array.isArray(v.verdigiHizmetler) && v.verdigiHizmetler.length > 0
+                            ? ` [${v.verdigiHizmetler.join(", ")}]`
+                            : "";
+                        opt.textContent = `${v.adSoyad} - ${v.uzmanlikAlani}${hizmetListesi} (${v.calismaBaslangic}-${v.calismaBitis})`;
+                        vetSelect.appendChild(opt);
+                    });
+
+                    vetSelect.disabled = veterinerler.length === 0;
+                    vetBilgi.textContent = veterinerler.length > 0
+                        ? `Seçilen hizmeti veren ${veterinerler.length} aktif veteriner hekim listelendi.`
+                        : "Seçilen hizmeti sunan aktif veteriner hekim bulunamadı.";
+
+                    if (tercihEdilenVetId && veterinerler.some(v => String(v.id) === String(tercihEdilenVetId))) {
+                        vetSelect.value = String(tercihEdilenVetId);
+                    } else {
+                        vetSelect.value = "";
+                    }
+
+                    await musaitSaatleriYukle(vetSelect.value === String(tercihEdilenVetId) ? korunacakSaat : "");
+                } catch {
+                    if (aktifIstek !== vetIstekSayaci) return;
+                    vetBilgi.textContent = "Hekim listesi filtrelenemedi; mevcut liste gösteriliyor.";
+                    await musaitSaatleriYukle(korunacakSaat);
+                }
+            }
+
+            hizmetSelect.addEventListener("change", function () {
+                veterinerleriFiltrele(vetSelect.value, "");
+            });
+
+            vetSelect.addEventListener("change", function () {
+                musaitSaatleriYukle("");
+            });
+
+            tarihInput.addEventListener("change", function () {
+                musaitSaatleriYukle("");
+            });
+
+            form.addEventListener("submit", function (e) {
+                if (!saatInput.value) {
+                    e.preventDefault();
+                    saatIstemciHata.textContent = "Lütfen uygun saatlerden birini seçiniz.";
+                    saatAlani.scrollIntoView({ behavior: "smooth", block: "center" });
+                }
+            });
+
+            // Sayfa ilk yüklendiğinde (veya doğrulama hatasıyla geri döndüğünde) mevcut seçimleri koru
+            const baslangicVetId = vetSelect.value;
+            const baslangicSaat = saatInput.value;
+            if (hizmetSelect.value) {
+                veterinerleriFiltrele(baslangicVetId, baslangicSaat);
+            }
+        })();
+    </script>
 }
