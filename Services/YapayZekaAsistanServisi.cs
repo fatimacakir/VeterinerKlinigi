@@ -93,7 +93,13 @@ namespace VeterinerKlinigi.Services
 
             if (asiSorusu && (yetkiliMi || !string.IsNullOrEmpty(kullaniciId)))
             {
-                var sonuc = await _mcpSunucusu.AracCalistirAsync("yaklasan_asilari_getir", null, yetkiliMi ? null : kullaniciId);
+                var sonuc = await _mcpSunucusu.AracCalistirAsync(
+                    "yaklasan_asilari_getir",
+                    null,
+                    kullaniciId,
+                    adminMi: yetkiliMi,
+                    veterinerMi: yetkiliMi);
+
                 if (sonuc.Basarili)
                 {
                     kullanilanAraclar.Add("yaklasan_asilari_getir");
@@ -102,9 +108,15 @@ namespace VeterinerKlinigi.Services
                 }
             }
 
-            if (ozetSorusu)
+            if (ozetSorusu && yetkiliMi)
             {
-                var sonuc = await _mcpSunucusu.AracCalistirAsync("klinik_ozeti_getir");
+                var sonuc = await _mcpSunucusu.AracCalistirAsync(
+                    "klinik_ozeti_getir",
+                    null,
+                    kullaniciId,
+                    adminMi: yetkiliMi,
+                    veterinerMi: yetkiliMi);
+
                 if (sonuc.Basarili)
                 {
                     kullanilanAraclar.Add("klinik_ozeti_getir");
@@ -262,6 +274,11 @@ namespace VeterinerKlinigi.Services
                 }
                 sb.AppendLine();
             }
+            else if (!yetkiliMi && string.IsNullOrEmpty(kullaniciId) && IceriyorMu(kucukSoru, "aşı", "asi", "kuduz", "karma", "takvim"))
+            {
+                sb.AppendLine("Evcil dostunuza ait yaklaşan aşı kayıtlarını görüntülemek için lütfen giriş yapınız.");
+                sb.AppendLine();
+            }
 
             if (kullanilanAraclar.Contains("klinik_ozeti_getir"))
             {
@@ -270,6 +287,11 @@ namespace VeterinerKlinigi.Services
                 sb.AppendLine($"• Aktif Veteriner: {ozet.AktifVeterinerSayisi} | Sunulan Hizmet: {ozet.HizmetSayisi}");
                 sb.AppendLine($"• Kayıtlı Evcil Hayvan: {ozet.KayitliEvcilHayvanSayisi} | Yaklaşan Aşı (30 gün): {ozet.YaklasanAsiSayisi}");
                 sb.AppendLine($"• Randevular: Toplam {ozet.ToplamRandevu} (Bekleyen: {ozet.BekleyenRandevu}, Onaylanan: {ozet.OnaylananRandevu}, Tamamlanan: {ozet.TamamlananRandevu})");
+                sb.AppendLine();
+            }
+            else if (!yetkiliMi && IceriyorMu(kucukSoru, "özet", "ozet", "istatistik", "kaç randevu", "kac randevu", "rapor"))
+            {
+                sb.AppendLine("Klinik özet istatistiklerini yalnızca Admin ve Veteriner rolleri görüntüleyebilir.");
                 sb.AppendLine();
             }
 

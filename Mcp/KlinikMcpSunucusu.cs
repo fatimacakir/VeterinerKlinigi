@@ -1,4 +1,6 @@
+using System.Globalization;
 using System.Text.Json;
+using VeterinerKlinigi.DTOs;
 using VeterinerKlinigi.Services;
 
 namespace VeterinerKlinigi.Mcp
@@ -68,7 +70,7 @@ namespace VeterinerKlinigi.Mcp
                 new McpAracTanimi
                 {
                     Name = "yaklasan_asilari_getir",
-                    Description = "Belirtilen gün sayısı içinde yaklaşan aşı takvimi kayıtlarını listeler.",
+                    Description = "Belirtilen gün sayısı içinde yaklaşan aşı takvimi kayıtlarını listeler. Üyeler yalnızca kendi evcil hayvanlarının kayıtlarını görür.",
                     InputSchema = new
                     {
                         type = "object",
@@ -81,17 +83,36 @@ namespace VeterinerKlinigi.Mcp
                 new McpAracTanimi
                 {
                     Name = "klinik_ozeti_getir",
-                    Description = "Klinikteki toplam randevu, aktif veteriner, hizmet, kayıtlı evcil hayvan ve yaklaşan aşı istatistiklerini döndürür.",
+                    Description = "Klinikteki toplam randevu, aktif veteriner, hizmet, kayıtlı evcil hayvan ve yaklaşan aşı istatistiklerini döndürür (Admin ve Veteriner rolleri için).",
                     InputSchema = new
                     {
                         type = "object",
                         properties = new { }
                     }
+                },
+                new McpAracTanimi
+                {
+                    Name = "randevu_olustur",
+                    Description = "Seçilen evcil hayvan, veteriner hekim, hizmet, tarih ve saat için 'Beklemede' durumunda yeni randevu oluşturur. Çakışma veya çalışma saati sorunu varsa nedenini açıklar.",
+                    InputSchema = new
+                    {
+                        type = "object",
+                        properties = new
+                        {
+                            evcilHayvanId = new { type = "integer", description = "Randevu alınacak evcil hayvanın ID değeri" },
+                            veterinerId = new { type = "integer", description = "Veteriner hekim ID" },
+                            hizmetId = new { type = "integer", description = "Hizmet ID" },
+                            tarih = new { type = "string", description = "yyyy-MM-dd formatında randevu tarihi" },
+                            saat = new { type = "string", description = "HH:mm formatında randevu saati (örnek: 14:30)" },
+                            sikayetVeNot = new { type = "string", description = "İsteğe bağlı şikayet veya hekime not" }
+                        },
+                        required = new[] { "evcilHayvanId", "veterinerId", "hizmetId", "tarih", "saat" }
+                    }
                 }
             };
         }
 
-        public async Task<McpYanit> IstegiIsleAsync(McpIstek istek)
+        public async Task<McpYanit> IstegiIsleAsync(McpIstek istek, string? sahipId = null, bool adminMi = false, bool veterinerMi = false)
         {
             if (string.IsNullOrWhiteSpace(istek.Method))
             {
@@ -145,7 +166,7 @@ namespace VeterinerKlinigi.Mcp
                         ? argsProp
                         : null;
 
-                    var sonuc = await AracCalistirAsync(aracAdi, argumanlar);
+                    var sonuc = await AracCalistirAsync(aracAdi, argumanlar, sahipId, adminMi, veterinerMi);
 
                     return new McpYanit
                     {
@@ -169,7 +190,7 @@ namespace VeterinerKlinigi.Mcp
             }
         }
 
-        public async Task<McpAracCagriSonucu> AracCalistirAsync(string aracAdi, JsonElement? argumanlar = null, string? sahipId = null)
+        public async Task<McpAracCagriSonucu> AracCalistirAsync(string aracAdi, JsonElement? argumanlar = null, string? sahipId = null, bool adminMi = false, bool veterinerMi = false)
         {
             try
             {
@@ -192,7 +213,21 @@ namespace VeterinerKlinigi.Mcp
                         var vetId = IntAl(argumanlar, "veterinerId") ?? 1;
                         var hizId = IntAl(argumanlar, "hizmetId") ?? 1;
                         var tarihStr = StringAl(argumanlar, "tarih");
-                        DateTime tarih = DateTime.TryParse(tarihStr, out var parsed) ? parsed : DateTime.Today.AddDays(1);
+
+                        DateTime tarih = DateTime.Today.AddDays(1);
+                        if (!string.IsNullOrWhiteSpace(tarihStr))
+                        {
+                            if (!DateTime.TryParseExact(tarihStr.Trim(), "yyyy-MM-dd", CultureInfo.InvariantCulture, DateTimeStyles.None, out tarih) &&
+                                !DateTime.TryParse(tarihStr, out tarih))
+                            {
+                                return new McpAracCagriSonucu
+                                {
+                                    Basarili = false,
+                                    AracAdi = aracAdi,
+                                    HataMesaji = "Geçerli bir tarih giriniz (örnek: 2026-12-20)."
+                                };
+                            }
+                        }
 
                         var saatSonuc = await _klinikServisi.MusaitSaatleriGetirAsync(vetId, hizId, tarih);
                         if (!saatSonuc.Basarili)
@@ -207,13 +242,104 @@ namespace VeterinerKlinigi.Mcp
                         return BasariliSonuc(aracAdi, saatSonuc.Veri);
 
                     case "yaklasan_asilari_getir":
+                        if (!adminMi && !veterinerMi && string.IsNullOrWhiteSpace(sahipId))
+                        {
+                            return new McpAracCagriSonucu
+                            {
+                                Basarili = false,
+                                AracAdi = aracAdi,
+                                HataMesaji = "Yaklaşan aşı kayıtlarını görmek için giriş yapmanız gerekmektedir."
+                            };
+                        }
+
                         var gunSayisi = IntAl(argumanlar, "gunSayisi") ?? 30;
-                        var asilar = await _klinikServisi.YaklasanAsilariGetirAsync(gunSayisi, sahipId);
+                        string? sahipFiltresi = (adminMi || veterinerMi) ? null : sahipId;
+                        var asilar = await _klinikServisi.YaklasanAsilariGetirAsync(gunSayisi, sahipFiltresi);
                         return BasariliSonuc(aracAdi, asilar);
 
                     case "klinik_ozeti_getir":
+                        if (!adminMi && !veterinerMi)
+                        {
+                            return new McpAracCagriSonucu
+                            {
+                                Basarili = false,
+                                AracAdi = aracAdi,
+                                HataMesaji = "Klinik özet istatistiklerine yalnızca Admin ve Veteriner rolleri erişebilir."
+                            };
+                        }
+
                         var ozet = await _klinikServisi.KlinikOzetGetirAsync();
                         return BasariliSonuc(aracAdi, ozet);
+
+                    case "randevu_olustur":
+                        if (string.IsNullOrWhiteSpace(sahipId))
+                        {
+                            return new McpAracCagriSonucu
+                            {
+                                Basarili = false,
+                                AracAdi = aracAdi,
+                                HataMesaji = "Randevu oluşturmak için giriş yapmanız (kimlik doğrulama) gerekmektedir."
+                            };
+                        }
+
+                        var rEvcilHayvanId = IntAl(argumanlar, "evcilHayvanId");
+                        var rVeterinerId = IntAl(argumanlar, "veterinerId");
+                        var rHizmetId = IntAl(argumanlar, "hizmetId");
+                        var rTarihStr = StringAl(argumanlar, "tarih");
+                        var rSaat = StringAl(argumanlar, "saat");
+                        var rSikayetVeNot = StringAl(argumanlar, "sikayetVeNot");
+
+                        if (!rEvcilHayvanId.HasValue || rEvcilHayvanId.Value <= 0 ||
+                            !rVeterinerId.HasValue || rVeterinerId.Value <= 0 ||
+                            !rHizmetId.HasValue || rHizmetId.Value <= 0 ||
+                            string.IsNullOrWhiteSpace(rTarihStr) ||
+                            string.IsNullOrWhiteSpace(rSaat))
+                        {
+                            return new McpAracCagriSonucu
+                            {
+                                Basarili = false,
+                                AracAdi = aracAdi,
+                                HataMesaji = "evcilHayvanId, veterinerId, hizmetId, tarih (yyyy-MM-dd) ve saat (HH:mm) alanları zorunludur."
+                            };
+                        }
+
+                        if (!DateTime.TryParseExact(rTarihStr.Trim(), "yyyy-MM-dd", CultureInfo.InvariantCulture, DateTimeStyles.None, out var rTarih) &&
+                            !DateTime.TryParse(rTarihStr, out rTarih))
+                        {
+                            return new McpAracCagriSonucu
+                            {
+                                Basarili = false,
+                                AracAdi = aracAdi,
+                                HataMesaji = "Geçerli bir tarih giriniz (örnek: 2026-12-20)."
+                            };
+                        }
+
+                        var dto = new RandevuOlusturDto
+                        {
+                            EvcilHayvanId = rEvcilHayvanId.Value,
+                            VeterinerId = rVeterinerId.Value,
+                            HizmetId = rHizmetId.Value,
+                            Tarih = rTarih,
+                            Saat = rSaat.Trim(),
+                            SikayetVeNot = rSikayetVeNot
+                        };
+
+                        var olusturmaSonucu = await _klinikServisi.RandevuOlusturAsync(dto, sahipId, adminMi);
+                        if (!olusturmaSonucu.Basarili)
+                        {
+                            return new McpAracCagriSonucu
+                            {
+                                Basarili = false,
+                                AracAdi = aracAdi,
+                                HataMesaji = olusturmaSonucu.Mesaj ?? "Randevu oluşturulamadı."
+                            };
+                        }
+
+                        return BasariliSonuc(aracAdi, new
+                        {
+                            mesaj = olusturmaSonucu.Mesaj,
+                            randevu = olusturmaSonucu.Veri
+                        });
 
                     default:
                         return new McpAracCagriSonucu
